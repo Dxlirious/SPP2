@@ -1,0 +1,15 @@
+{
+  "name": "todo-rest-api",
+  "version": "1.0.0",
+  "description": "REST API для To-Do SPA приложения (Node.js, Express, PostgreSQL)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.2.1",
+    "multer": "^2.4.0",
+    "pg": "^8.13.1"
+  }
+}
