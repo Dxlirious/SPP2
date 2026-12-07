@@ -25,6 +25,12 @@ services:
       PGUSER: tasks
       PGPASSWORD: tasks_pass
       UPLOADS_PATH: /app/uploads
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@todo.local}
     volumes:
       - uploads:/app/uploads
     ports:

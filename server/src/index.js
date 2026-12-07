@@ -1,23 +1,57 @@
 const express = require("express");
 const multer = require("multer");
+const cookieParser = require("cookie-parser");
 const path = require("path");
 const fs = require("fs");
 
 const { initDb, pool } = require("./db");
 const { STATUSES } = require("./validation");
 const { createTasksRouter } = require("./routes/tasks");
+const {
+    createAuthRouter,
+    createSessionsRouter,
+    authRequired
+} = require("./routes/auth");
+const { isDevMail } = require("./mailer");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+
+app.set("trust proxy", true);
 
 const uploadsPath = process.env.UPLOADS_PATH || path.join(__dirname, "..", "uploads");
 fs.mkdirSync(uploadsPath, { recursive: true });
 
 app.use(express.json());
+app.use(cookieParser());
 
 app.use("/uploads", express.static(uploadsPath));
 
-app.use("/api/tasks", createTasksRouter(uploadsPath));
+app.use("/api/auth", createAuthRouter());
+app.use("/api/sessions", createSessionsRouter());
+app.use("/api/tasks", authRequired, createTasksRouter(uploadsPath));
+
+app.get("/api/mail-outbox", async (req, res) => {
+    if (!isDevMail()) {
+        return res.status(404).json({
+            message: "Почтовый ящик доступен только в dev-режиме."
+        });
+    }
+
+    const { rows } = await pool.query(
+        "SELECT id, to_email, subject, body, created_at FROM mail_outbox ORDER BY id DESC LIMIT 20"
+    );
+
+    res.status(200).json(
+        rows.map(row => ({
+            id: row.id,
+            to: row.to_email,
+            subject: row.subject,
+            body: row.body,
+            createdAt: row.created_at
+        }))
+    );
+});
 
 app.get("/api/statuses", (req, res) => {
     res.status(200).json(STATUSES);

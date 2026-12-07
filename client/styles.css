@@ -36,7 +36,6 @@ h2 {
 .task-card,
 .empty {
     background: #ffffff;
-    border-radius: 12px;
     padding: 22px;
     margin: 20px 0;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
@@ -68,11 +67,31 @@ select {
     width: 100%;
     padding: 10px;
     border: 1px solid #cbd5e1;
-    border-radius: 8px;
 }
 
 textarea {
     resize: vertical;
+}
+
+.password-field {
+    position: relative;
+}
+
+.password-field input {
+    padding-right: 48px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px;
 }
 
 small {
@@ -81,7 +100,6 @@ small {
 
 .button {
     border: none;
-    border-radius: 8px;
     background: #2563eb;
     color: white;
     padding: 10px 16px;
@@ -156,7 +174,6 @@ small {
 .status {
     white-space: nowrap;
     padding: 6px 10px;
-    border-radius: 999px;
     font-size: 14px;
     font-weight: bold;
 }
@@ -216,7 +233,6 @@ small {
 
 .toast {
     padding: 12px 16px;
-    border-radius: 10px;
     color: white;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     opacity: 1;
@@ -233,6 +249,106 @@ small {
 
 .toast-hide {
     opacity: 0;
+}
+
+.auth-card {
+    max-width: 520px;
+    margin: 40px auto;
+}
+
+.auth-links {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 18px 0 0;
+}
+
+.auth-links a {
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.auth-links a:hover {
+    text-decoration: underline;
+}
+
+.auth-hint {
+    color: #6b7280;
+    margin: 8px 0;
+}
+
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+
+.app-header h1 {
+    margin-bottom: 4px;
+}
+
+.header-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.session-list {
+    display: grid;
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.session-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+}
+
+.session-item > div {
+    min-width: 0;
+}
+
+.session-details {
+    margin: 4px 0 0;
+    color: #475569;
+    font-size: 14px;
+    word-break: break-word;
+}
+
+.dev-outbox {
+    margin-top: 20px;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 16px;
+}
+
+.outbox-item {
+    margin-bottom: 14px;
+    padding: 12px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+}
+
+.outbox-item pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+@media (max-width: 700px) {
+    .app-header,
+    .app-header .header-actions,
+    .session-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
 }
 
 @media (max-width: 700px) {

@@ -8,98 +8,208 @@
 </head>
 <body>
     <main class="container">
-        <h1>Список задач</h1>
-        <p class="subtitle">SPA + REST API (Node.js, Express, PostgreSQL, Docker)</p>
+        <section id="auth-screen" class="card auth-card hidden">
+            <h1>Список задач</h1>
+            <p class="subtitle" id="auth-subtitle">Вход в систему</p>
 
-        <div id="toasts" class="toasts" aria-live="polite"></div>
-
-        <section class="card">
-            <h2 id="form-heading">Добавить задачу</h2>
-
-            <form id="task-form">
-                <input type="hidden" id="task-id">
-
+            <form id="login-form" class="auth-form">
                 <div class="form-group">
-                    <label for="title">Название задачи *</label>
-                    <input
-                        type="text"
-                        id="title"
-                        name="title"
-                        maxlength="100"
-                        placeholder="Например: Выполнить лабораторную работу"
-                    >
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" autocomplete="email" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="description">Описание</label>
-                    <textarea
-                        id="description"
-                        name="description"
-                        rows="4"
-                        maxlength="2000"
-                        placeholder="Кратко опишите задачу"
-                    ></textarea>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="status">Статус</label>
-                        <select id="status" name="status">
-                            <option value="new">Новая</option>
-                            <option value="in-progress">В работе</option>
-                            <option value="done">Выполнена</option>
-                        </select>
+                    <label for="login-password">Пароль</label>
+                    <div class="password-field">
+                        <input type="password" id="login-password" autocomplete="current-password" required>
+                        <button type="button" class="password-toggle" data-target="login-password" aria-label="Показать пароль">👁</button>
                     </div>
-
-                    <div class="form-group">
-                        <label for="dueDate">Ожидаемая дата завершения</label>
-                        <input type="date" id="dueDate" name="dueDate">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="attachment">Прикрепить файл</label>
-                    <input type="file" id="attachment" name="attachment">
-                    <small>Максимальный размер файла: 5 МБ.</small>
-                    <small id="current-file" class="hidden"></small>
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" id="submit-button" class="button">
-                        Создать задачу
-                    </button>
-                    <button type="button" id="cancel-edit" class="button secondary hidden">
-                        Отменить редактирование
-                    </button>
+                    <button type="submit" class="button">Войти</button>
+                    <button type="button" id="show-register" class="button secondary">Регистрация</button>
                 </div>
             </form>
-        </section>
 
-        <section class="card">
-            <h2>Фильтрация</h2>
+            <form id="register-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="register-email">Email</label>
+                    <input type="email" id="register-email" autocomplete="email" required>
+                </div>
 
-            <div class="filter-form">
-                <label for="filter-status">Показать задачи:</label>
+                <div class="form-group">
+                    <label for="register-password">Пароль</label>
+                    <div class="password-field">
+                        <input type="password" id="register-password" autocomplete="new-password" required>
+                        <button type="button" class="password-toggle" data-target="register-password" aria-label="Показать пароль">👁</button>
+                    </div>
+                    <small>Минимум 8 символов, хотя бы одна буква и одна цифра.</small>
+                </div>
 
-                <select id="filter-status">
-                    <option value="all">Все</option>
-                    <option value="new">Новые</option>
-                    <option value="in-progress">В работе</option>
-                    <option value="done">Выполненные</option>
-                </select>
+                <div class="form-actions">
+                    <button type="submit" class="button">Зарегистрироваться</button>
+                    <button type="button" id="register-cancel" class="button secondary">Назад</button>
+                </div>
+            </form>
+
+            <form id="forgot-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="forgot-email">Email</label>
+                    <input type="email" id="forgot-email" autocomplete="email" required>
+                    <small>Если аккаунт существует, мы отправим ссылку для смены пароля.</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="button">Отправить письмо</button>
+                    <button type="button" id="forgot-cancel" class="button secondary">Назад</button>
+                </div>
+            </form>
+
+            <form id="reset-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="reset-password">Новый пароль</label>
+                    <div class="password-field">
+                        <input type="password" id="reset-password" autocomplete="new-password" required>
+                        <button type="button" class="password-toggle" data-target="reset-password" aria-label="Показать пароль">👁</button>
+                    </div>
+                    <small>Минимум 8 символов, хотя бы одна буква и одна цифра.</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="button">Сменить пароль</button>
+                </div>
+            </form>
+
+            <p class="auth-links">
+                <a href="#" id="show-forgot">Забыли пароль?</a>
+                <a href="#" id="show-outbox">Почтовый ящик (dev)</a>
+            </p>
+
+            <div id="dev-outbox" class="dev-outbox hidden">
+                <h2>Почтовый ящик (dev-режим)</h2>
+                <div id="outbox-list"></div>
             </div>
         </section>
 
-        <section>
-            <h2>Задачи: <span id="task-count">0</span></h2>
+        <div id="app" class="hidden">
+            <header class="app-header">
+                <div>
+                    <h1>Список задач</h1>
+                    <p class="subtitle">Вы вошли как <span id="user-email"></span></p>
+                </div>
 
-            <div id="loading" class="empty hidden">Загрузка задач...</div>
-            <div id="empty" class="empty hidden">
-                По выбранному фильтру задач не найдено.
-            </div>
+                <div class="header-actions">
+                    <button type="button" id="sessions-button" class="button secondary">Активные сессии</button>
+                    <button type="button" id="logout-button" class="button">Выйти</button>
+                </div>
+            </header>
 
-            <div id="task-list" class="task-list"></div>
-        </section>
+            <section id="sessions-panel" class="card hidden">
+                <h2>Активные подключения</h2>
+                <p class="auth-hint">
+                    Сессия живёт 30 минут и продлевается при активности.
+                    Одновременно разрешено не более 5 сессий.
+                </p>
+
+                <div id="sessions-list" class="session-list"></div>
+
+                <div class="form-actions">
+                    <button type="button" id="revoke-all" class="button danger">
+                        Завершить все другие сессии
+                    </button>
+                    <button type="button" id="sessions-close" class="button secondary">Скрыть</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2 id="form-heading">Добавить задачу</h2>
+
+                <form id="task-form">
+                    <input type="hidden" id="task-id">
+
+                    <div class="form-group">
+                        <label for="title">Название задачи *</label>
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            maxlength="100"
+                            placeholder="Например: Выполнить лабораторную работу"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Описание</label>
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows="4"
+                            maxlength="2000"
+                            placeholder="Кратко опишите задачу"
+                        ></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="status">Статус</label>
+                            <select id="status" name="status">
+                                <option value="new">Новая</option>
+                                <option value="in-progress">В работе</option>
+                                <option value="done">Выполнена</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dueDate">Ожидаемая дата завершения</label>
+                            <input type="date" id="dueDate" name="dueDate">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attachment">Прикрепить файл</label>
+                        <input type="file" id="attachment" name="attachment">
+                        <small>Максимальный размер файла: 5 МБ.</small>
+                        <small id="current-file" class="hidden"></small>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" id="submit-button" class="button">
+                            Создать задачу
+                        </button>
+                        <button type="button" id="cancel-edit" class="button secondary hidden">
+                            Отменить редактирование
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Фильтрация</h2>
+
+                <div class="filter-form">
+                    <label for="filter-status">Показать задачи:</label>
+
+                    <select id="filter-status">
+                        <option value="all">Все</option>
+                        <option value="new">Новые</option>
+                        <option value="in-progress">В работе</option>
+                        <option value="done">Выполненные</option>
+                    </select>
+                </div>
+            </section>
+
+            <section>
+                <h2>Задачи: <span id="task-count">0</span></h2>
+
+                <div id="loading" class="empty hidden">Загрузка задач...</div>
+                <div id="empty" class="empty hidden">
+                    По выбранному фильтру задач не найдено.
+                </div>
+
+                <div id="task-list" class="task-list"></div>
+            </section>
+        </div>
     </main>
 
     <script src="app.js"></script>

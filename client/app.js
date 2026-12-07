@@ -1,4 +1,5 @@
 const API_URL = "/api/tasks";
+const AUTH_URL = "/api/auth";
 
 const STATUSES = {
     new: "Новая",
@@ -7,13 +8,46 @@ const STATUSES = {
 };
 
 const state = {
+    user: null,
     tasks: [],
+    sessions: [],
     filter: "all",
     editingId: null,
-    loading: false
+    loading: false,
+    resetToken: null
 };
 
 const elements = {
+    authScreen: document.getElementById("auth-screen"),
+    authSubtitle: document.getElementById("auth-subtitle"),
+    authLinks: document.querySelector(".auth-links"),
+    loginForm: document.getElementById("login-form"),
+    loginEmail: document.getElementById("login-email"),
+    loginPassword: document.getElementById("login-password"),
+    showRegister: document.getElementById("show-register"),
+    registerForm: document.getElementById("register-form"),
+    registerEmail: document.getElementById("register-email"),
+    registerPassword: document.getElementById("register-password"),
+    registerCancel: document.getElementById("register-cancel"),
+    forgotForm: document.getElementById("forgot-form"),
+    forgotEmail: document.getElementById("forgot-email"),
+    forgotCancel: document.getElementById("forgot-cancel"),
+    resetForm: document.getElementById("reset-form"),
+    resetPassword: document.getElementById("reset-password"),
+    showForgot: document.getElementById("show-forgot"),
+    showOutbox: document.getElementById("show-outbox"),
+    devOutbox: document.getElementById("dev-outbox"),
+    outboxList: document.getElementById("outbox-list"),
+
+    app: document.getElementById("app"),
+    userEmail: document.getElementById("user-email"),
+    logoutButton: document.getElementById("logout-button"),
+    sessionsButton: document.getElementById("sessions-button"),
+    sessionsPanel: document.getElementById("sessions-panel"),
+    sessionsList: document.getElementById("sessions-list"),
+    revokeAll: document.getElementById("revoke-all"),
+    sessionsClose: document.getElementById("sessions-close"),
+
     toasts: document.getElementById("toasts"),
     form: document.getElementById("task-form"),
     formHeading: document.getElementById("form-heading"),
@@ -41,10 +75,11 @@ class ApiError extends Error {
 }
 
 async function apiRequest(url, options = {}) {
+    const { skipAuthRedirect = false, ...fetchOptions } = options;
     let response;
 
     try {
-        response = await fetch(url, options);
+        response = await fetch(url, fetchOptions);
     } catch {
         throw new ApiError(
             "Не удалось связаться с сервером. Проверьте, запущен ли сервис.",
@@ -57,7 +92,6 @@ async function apiRequest(url, options = {}) {
     try {
         data = await response.json();
     } catch {
-
     }
 
     if (!response.ok) {
@@ -67,6 +101,12 @@ async function apiRequest(url, options = {}) {
 
         if (data && Array.isArray(data.errors) && data.errors.length > 0) {
             message += " " + data.errors.join(" ");
+        }
+
+        if (response.status === 401 && !skipAuthRedirect && state.user) {
+            state.user = null;
+            state.tasks = [];
+            showAuth("login", "Сессия истекла. Войдите снова.");
         }
 
         throw new ApiError(message, response.status);
@@ -98,6 +138,323 @@ function formatDate(isoDate) {
     return `${day}.${month}.${year}`;
 }
 
+function formatDateTime(value) {
+    if (!value) {
+        return "—";
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "—";
+    }
+
+    return date.toLocaleString("ru-RU");
+}
+
+function showAuth(view = "login", message = "") {
+    elements.app.classList.add("hidden");
+    elements.authScreen.classList.remove("hidden");
+
+    const forms = {
+        login: elements.loginForm,
+        register: elements.registerForm,
+        forgot: elements.forgotForm,
+        reset: elements.resetForm
+    };
+
+    for (const form of Object.values(forms)) {
+        form.classList.add("hidden");
+    }
+
+    forms[view].classList.remove("hidden");
+
+    for (const toggle of document.querySelectorAll(".password-toggle")) {
+        const input = document.getElementById(toggle.dataset.target);
+
+        if (input) {
+            input.type = "password";
+        }
+
+        toggle.textContent = "👁";
+    }
+
+    const titles = {
+        login: "Вход в систему",
+        register: "Регистрация",
+        forgot: "Восстановление доступа",
+        reset: "Новый пароль"
+    };
+
+    elements.authSubtitle.textContent = message || titles[view];
+    elements.authLinks.classList.toggle("hidden", view === "reset");
+
+    if (view !== "login") {
+        elements.devOutbox.classList.add("hidden");
+    }
+}
+
+function showApp() {
+    elements.authScreen.classList.add("hidden");
+    elements.app.classList.remove("hidden");
+    elements.userEmail.textContent = state.user ? state.user.email : "";
+    elements.sessionsPanel.classList.add("hidden");
+    loadTasks();
+}
+
+async function login(event) {
+    event.preventDefault();
+
+    const email = elements.loginEmail.value.trim();
+    const password = elements.loginPassword.value;
+
+    if (!email || !password) {
+        showToast("Введите email и пароль.");
+        return;
+    }
+
+    try {
+        const data = await apiRequest(`${AUTH_URL}/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+            skipAuthRedirect: true
+        });
+
+        state.user = data.user;
+        elements.loginForm.reset();
+        elements.loginPassword.value = "";
+        showApp();
+        showToast("Вы вошли в систему.", "success");
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function register(event) {
+    event.preventDefault();
+
+    const email = elements.registerEmail.value.trim();
+    const password = elements.registerPassword.value;
+
+    if (!email || !password) {
+        showToast("Введите email и пароль.");
+        return;
+    }
+
+    try {
+        const data = await apiRequest(`${AUTH_URL}/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+            skipAuthRedirect: true
+        });
+
+        state.user = data.user;
+        elements.registerForm.reset();
+        showApp();
+        showToast("Аккаунт создан.", "success");
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function requestPasswordReset(event) {
+    event.preventDefault();
+
+    const email = elements.forgotEmail.value.trim();
+
+    if (!email) {
+        showToast("Введите email.");
+        return;
+    }
+
+    try {
+        const data = await apiRequest(`${AUTH_URL}/forgot-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email }),
+            skipAuthRedirect: true
+        });
+
+        elements.forgotForm.reset();
+        showToast(data.message, "success");
+        showAuth("login");
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function resetPassword(event) {
+    event.preventDefault();
+
+    const newPassword = elements.resetPassword.value;
+
+    if (!newPassword) {
+        showToast("Введите новый пароль.");
+        return;
+    }
+
+    try {
+        const data = await apiRequest(`${AUTH_URL}/reset-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: state.resetToken, newPassword }),
+            skipAuthRedirect: true
+        });
+
+        state.resetToken = null;
+        elements.resetForm.reset();
+        window.history.replaceState({}, "", window.location.pathname);
+        showToast(data.message, "success");
+        showAuth("login");
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function logout() {
+    try {
+        await apiRequest(`${AUTH_URL}/logout`, {
+            method: "POST",
+            skipAuthRedirect: true
+        });
+    } catch (error) {
+        showToast(error.message);
+    }
+
+    state.user = null;
+    state.tasks = [];
+    state.sessions = [];
+    state.editingId = null;
+    resetForm();
+    showAuth("login");
+    showToast("Вы вышли из системы.", "success");
+}
+
+async function toggleOutbox() {
+    if (!elements.devOutbox.classList.contains("hidden")) {
+        elements.devOutbox.classList.add("hidden");
+        return;
+    }
+
+    try {
+        const mails = await apiRequest("/api/mail-outbox", {
+            skipAuthRedirect: true
+        });
+
+        elements.outboxList.innerHTML = "";
+
+        if (mails.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "auth-hint";
+            empty.textContent = "Писем пока нет.";
+            elements.outboxList.appendChild(empty);
+        }
+
+        for (const mail of mails) {
+            const item = document.createElement("div");
+            item.className = "outbox-item";
+
+            const header = document.createElement("strong");
+            header.textContent = `${mail.to} — ${mail.subject} (${formatDateTime(mail.createdAt)})`;
+
+            const body = document.createElement("pre");
+            body.textContent = mail.body;
+
+            item.append(header, body);
+            elements.outboxList.appendChild(item);
+        }
+
+        elements.devOutbox.classList.remove("hidden");
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function openSessions() {
+    try {
+        state.sessions = await apiRequest("/api/sessions");
+        renderSessions();
+        elements.sessionsPanel.classList.remove("hidden");
+    } catch (error) {
+        if (error.status !== 401) {
+            showToast(error.message);
+        }
+    }
+}
+
+function renderSessions() {
+    elements.sessionsList.innerHTML = "";
+
+    for (const session of state.sessions) {
+        const item = document.createElement("div");
+        item.className = "session-item";
+
+        const info = document.createElement("div");
+
+        const title = document.createElement("strong");
+        title.textContent = session.current
+            ? "Текущая сессия"
+            : `Сессия #${session.id}`;
+
+        const details = document.createElement("p");
+        details.className = "session-details";
+        details.textContent = [
+            `IP: ${session.ip || "неизвестен"}`,
+            `Начата: ${formatDateTime(session.createdAt)}`,
+            `Действует до: ${formatDateTime(session.expiresAt)}`
+        ].join(" · ");
+
+        const agent = document.createElement("p");
+        agent.className = "session-details";
+        agent.textContent = session.userAgent || "браузер неизвестен";
+
+        info.append(title, details, agent);
+
+        const revokeButton = document.createElement("button");
+        revokeButton.type = "button";
+        revokeButton.className = "button danger";
+        revokeButton.textContent = "Завершить";
+        revokeButton.addEventListener("click", () => revokeSession(session));
+
+        item.append(info, revokeButton);
+        elements.sessionsList.appendChild(item);
+    }
+}
+
+async function revokeSession(session) {
+    try {
+        await apiRequest(`/api/sessions/${session.id}`, { method: "DELETE" });
+
+        if (session.current) {
+            state.user = null;
+            state.tasks = [];
+            showAuth("login", "Сессия завершена. Войдите снова.");
+            showToast("Текущая сессия завершена.", "success");
+            return;
+        }
+
+        showToast("Сессия завершена.", "success");
+        await openSessions();
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function revokeOtherSessions() {
+    try {
+        const data = await apiRequest("/api/sessions", { method: "DELETE" });
+        showToast(
+            `Завершено сессий: ${data.revoked}.`,
+            "success"
+        );
+        await openSessions();
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
 async function loadTasks() {
     state.loading = true;
     elements.loading.classList.remove("hidden");
@@ -108,7 +465,10 @@ async function loadTasks() {
         state.tasks = await apiRequest(`${API_URL}${query}`);
         renderTasks();
     } catch (error) {
-        showToast(error.message);
+        if (error.status !== 401) {
+            showToast(error.message);
+        }
+
         state.tasks = [];
         renderTasks();
     } finally {
@@ -346,12 +706,82 @@ function resetForm() {
     elements.cancelEdit.classList.add("hidden");
 }
 
-elements.form.addEventListener("submit", saveTask);
-elements.cancelEdit.addEventListener("click", resetForm);
+function bindEvents() {
+    for (const toggle of document.querySelectorAll(".password-toggle")) {
+        toggle.addEventListener("click", () => {
+            const input = document.getElementById(toggle.dataset.target);
 
-elements.filterStatus.addEventListener("change", () => {
-    state.filter = elements.filterStatus.value;
-    loadTasks();
-});
+            if (!input) {
+                return;
+            }
 
-loadTasks();
+            const show = input.type === "password";
+            input.type = show ? "text" : "password";
+            toggle.textContent = show ? "🙈" : "👁";
+            toggle.setAttribute(
+                "aria-label",
+                show ? "Скрыть пароль" : "Показать пароль"
+            );
+            input.focus();
+        });
+    }
+
+    elements.loginForm.addEventListener("submit", login);
+    elements.registerForm.addEventListener("submit", register);
+    elements.forgotForm.addEventListener("submit", requestPasswordReset);
+    elements.resetForm.addEventListener("submit", resetPassword);
+
+    elements.showRegister.addEventListener("click", () => showAuth("register"));
+    elements.registerCancel.addEventListener("click", () => showAuth("login"));
+    elements.forgotCancel.addEventListener("click", () => showAuth("login"));
+    elements.showForgot.addEventListener("click", event => {
+        event.preventDefault();
+        showAuth("forgot");
+    });
+
+    elements.showOutbox.addEventListener("click", event => {
+        event.preventDefault();
+        toggleOutbox();
+    });
+
+    elements.logoutButton.addEventListener("click", logout);
+    elements.sessionsButton.addEventListener("click", openSessions);
+    elements.sessionsClose.addEventListener("click", () => {
+        elements.sessionsPanel.classList.add("hidden");
+    });
+    elements.revokeAll.addEventListener("click", revokeOtherSessions);
+
+    elements.form.addEventListener("submit", saveTask);
+    elements.cancelEdit.addEventListener("click", resetForm);
+
+    elements.filterStatus.addEventListener("change", () => {
+        state.filter = elements.filterStatus.value;
+        loadTasks();
+    });
+}
+
+async function init() {
+    bindEvents();
+
+    const params = new URLSearchParams(window.location.search);
+    const resetToken = params.get("reset");
+
+    if (resetToken) {
+        state.resetToken = resetToken;
+        showAuth("reset", "Введите новый пароль для восстановления доступа.");
+        return;
+    }
+
+    try {
+        const data = await apiRequest(`${AUTH_URL}/me`, {
+            skipAuthRedirect: true
+        });
+
+        state.user = data.user;
+        showApp();
+    } catch {
+        showAuth("login");
+    }
+}
+
+init();

@@ -74,8 +74,11 @@ function createTasksRouter(uploadsPath) {
         }
     }
 
-    async function findTaskById(id) {
-        const { rows } = await pool.query("SELECT * FROM tasks WHERE id = $1", [id]);
+    async function findTaskById(id, userId) {
+        const { rows } = await pool.query(
+            "SELECT * FROM tasks WHERE id = $1 AND user_id = $2",
+            [id, userId]
+        );
 
         return rows[0] || null;
     }
@@ -94,10 +97,13 @@ function createTasksRouter(uploadsPath) {
 
         const { rows } =
             selectedStatus === "all"
-                ? await pool.query("SELECT * FROM tasks ORDER BY created_at DESC, id DESC")
+                ? await pool.query(
+                    "SELECT * FROM tasks WHERE user_id = $1 ORDER BY created_at DESC, id DESC",
+                    [req.user.id]
+                )
                 : await pool.query(
-                    "SELECT * FROM tasks WHERE status = $1 ORDER BY created_at DESC, id DESC",
-                    [selectedStatus]
+                    "SELECT * FROM tasks WHERE user_id = $1 AND status = $2 ORDER BY created_at DESC, id DESC",
+                    [req.user.id, selectedStatus]
                 );
 
         res.status(200).json(rows.map(mapTask));
@@ -110,7 +116,7 @@ function createTasksRouter(uploadsPath) {
             return res.status(400).json({ message: "Некорректный id задачи." });
         }
 
-        const row = await findTaskById(id);
+        const row = await findTaskById(id, req.user.id);
 
         if (!row) {
             return res.status(404).json({ message: `Задача с id ${id} не найдена.` });
@@ -132,10 +138,11 @@ function createTasksRouter(uploadsPath) {
         }
 
         const { rows } = await pool.query(
-            `INSERT INTO tasks (title, description, status, due_date, file_original_name, file_stored_name)
-             VALUES ($1, $2, $3, $4, $5, $6)
+            `INSERT INTO tasks (user_id, title, description, status, due_date, file_original_name, file_stored_name)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
              RETURNING *`,
             [
+                req.user.id,
                 data.title,
                 data.description,
                 data.status,
@@ -157,7 +164,7 @@ function createTasksRouter(uploadsPath) {
             return res.status(400).json({ message: "Некорректный id задачи." });
         }
 
-        const existing = await findTaskById(id);
+        const existing = await findTaskById(id, req.user.id);
 
         if (!existing) {
             await removeUploadedFile(req.file);
@@ -234,7 +241,7 @@ function createTasksRouter(uploadsPath) {
             return res.status(400).json({ message: "Некорректный id задачи." });
         }
 
-        const existing = await findTaskById(id);
+        const existing = await findTaskById(id, req.user.id);
 
         if (!existing) {
             return res.status(404).json({ message: `Задача с id ${id} не найдена.` });

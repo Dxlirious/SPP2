@@ -45,16 +45,16 @@ const upload = multer({
 let tasks = [
     {
         id: 1,
-        title: "Подготовить отчёт по лабораторной работе",
-        description: "Описать структуру приложения и добавить скриншоты.",
+        title: "Приготовить еду",
+        description: "достать что-нибудь из холодильника.",
         status: "in-progress",
         dueDate: "2026-09-20",
         file: null
     },
     {
         id: 2,
-        title: "Установить зависимости проекта",
-        description: "Установить Express, EJS и Multer.",
+        title: "",
+        description: "",
         status: "done",
         dueDate: "2026-09-17",
         file: null
